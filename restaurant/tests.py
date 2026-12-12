@@ -210,6 +210,28 @@ class RestaurantApiTests(TestCase):
         self.assertGreaterEqual(len(response.data), 1)
         self.assertIn("seats", response.data[0])
 
+    def test_table_availability_filters_booked_tables(self):
+        reservation_date = timezone.localdate() + timedelta(days=7)
+        occupied_table = Table.objects.get(number=1)
+        Booking.objects.create(
+            first_name="Taylor",
+            reservation_date=reservation_date,
+            reservation_slot=14,
+            table=occupied_table,
+        )
+        response = self.client.get(
+            "/api/tables/",
+            {
+                "date": reservation_date.isoformat(),
+                "slot": 14,
+                "party_size": 2,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        available_ids = [table["id"] for table in response.data]
+        self.assertNotIn(occupied_table.id, available_ids)
+        self.assertTrue(available_ids)
+
     def test_booking_list(self):
         self.client.force_authenticate(user=self.admin)
         Booking.objects.create(
