@@ -25,7 +25,7 @@ The project uses MySQL when database environment variables are configured. SQLit
 
 - Restaurant home page with menu highlights
 - Menu API with list, detail, create, update, and delete operations
-- Booking API with date and reservation-slot validation
+- Booking API with date validation, slot availability checks, and database-enforced duplicate prevention
 - Public account registration and token login
 - Role-aware API access: public menu reads, staff-only menu changes, public booking creation, and staff-only booking management
 - Django administration interface
