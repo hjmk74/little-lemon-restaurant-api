@@ -93,9 +93,9 @@ class RestaurantApiTests(TestCase):
         self.assertEqual(Booking.objects.count(), 1)
         self.assertEqual(Booking.objects.first().first_name, "Taylor")
 
-    def test_reject_duplicate_booking_slot(self):
+    def test_same_time_can_be_booked_at_different_tables(self):
         reservation_date = timezone.localdate() + timedelta(days=3)
-        Booking.objects.create(
+        first = Booking.objects.create(
             first_name="Taylor",
             reservation_date=reservation_date,
             reservation_slot=14,
@@ -109,9 +109,32 @@ class RestaurantApiTests(TestCase):
             },
             format="json",
         )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Booking.objects.count(), 2)
+        second = Booking.objects.exclude(pk=first.pk).get()
+        self.assertNotEqual(first.table_id, second.table_id)
+
+    def test_reject_booking_when_all_tables_are_taken(self):
+        reservation_date = timezone.localdate() + timedelta(days=4)
+        tables = list(__import__("restaurant.models", fromlist=["Table"]).Table.objects.filter(is_active=True))
+        for table in tables:
+            Booking.objects.create(
+                first_name=f"Guest {table.number}",
+                reservation_date=reservation_date,
+                reservation_slot=16,
+                table=table,
+            )
+        response = self.client.post(
+            "/api/bookings/",
+            {
+                "first_name": "Late Guest",
+                "reservation_date": reservation_date.isoformat(),
+                "reservation_slot": 16,
+            },
+            format="json",
+        )
         self.assertEqual(response.status_code, 400)
         self.assertIn("reservation_slot", response.data)
-        self.assertEqual(Booking.objects.count(), 1)
 
     def test_allow_different_booking_slots_on_same_date(self):
         reservation_date = timezone.localdate() + timedelta(days=3)
@@ -144,6 +167,12 @@ class RestaurantApiTests(TestCase):
             "/api/bookings/", payload, format="json"
         )
         self.assertEqual(response.status_code, 400)
+
+    def test_public_table_list(self):
+        response = self.client.get("/api/tables/")
+        self.assertEqual(response.status_code, 200)
+        self.assertGreaterEqual(len(response.data), 1)
+        self.assertIn("seats", response.data[0])
 
     def test_booking_list(self):
         self.client.force_authenticate(user=self.admin)
