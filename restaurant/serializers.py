@@ -30,6 +30,30 @@ class BookingSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Choose a reservation slot between 10 and 20.")
         return value
 
+    def validate(self, attrs):
+        reservation_date = attrs.get(
+            "reservation_date",
+            getattr(self.instance, "reservation_date", None),
+        )
+        reservation_slot = attrs.get(
+            "reservation_slot",
+            getattr(self.instance, "reservation_slot", None),
+        )
+
+        if reservation_date is not None and reservation_slot is not None:
+            existing_bookings = Booking.objects.filter(
+                reservation_date=reservation_date,
+                reservation_slot=reservation_slot,
+            )
+            if self.instance is not None:
+                existing_bookings = existing_bookings.exclude(pk=self.instance.pk)
+            if existing_bookings.exists():
+                raise serializers.ValidationError({
+                    "reservation_slot": "This time slot is already booked. Please choose another time."
+                })
+
+        return attrs
+
 
 class RegistrationSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, validators=[validate_password])
