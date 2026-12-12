@@ -23,14 +23,13 @@ The project uses MySQL when database environment variables are configured. SQLit
 
 ## Features
 
-- Restaurant home page
-- Menu item listing and management
-- Table booking endpoints
-- User registration
-- Token authentication
-- Booking date and reservation slot validation
+- Restaurant home page with menu highlights
+- Menu API with list, detail, create, update, and delete operations
+- Booking API with date and reservation-slot validation
+- Public account registration and token login
+- Role-aware API access: public menu reads, staff-only menu changes, public booking creation, and staff-only booking management
 - Django administration interface
-- Automated tests
+- Automated API tests
 
 ## Setup on Windows
 
@@ -53,7 +52,7 @@ For MySQL, create the database:
 CREATE DATABASE littlelemon CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-Copy `.env.example` to `.env` and enter your local Django and MySQL settings. Keep `DB_HOST=127.0.0.1` to use MySQL. If `DB_HOST` is not set, the project uses SQLite.
+Copy `.env.example` to `.env` and enter your local Django and database settings. Set `DB_HOST=127.0.0.1` to use MySQL. Leave `DB_HOST` empty to use SQLite for local development.
 
 Never commit your real `.env` file or share database passwords and secret keys.
 
@@ -114,13 +113,22 @@ Content-Type: application/json
 
 Use a current or future date and a reservation slot between 10 and 20.
 
+## Access Rules
+
+| Resource | Public access | Staff access |
+|---|---|---|
+| Menu | List and retrieve | Create, update, and delete |
+| Bookings | Create a booking | List, retrieve, update, and delete |
+
+Staff access uses Django's `is_staff` flag. Create a staff account with `createsuperuser` or grant staff access through the Django admin.
+
 ## Authentication
 
 Register an account using `POST /api/registration/` with a username, email, and password.
 
 Send the username and password to `POST /api/token/` to obtain an authentication token.
 
-For authenticated API requests, include this HTTP header:
+For staff-only API operations, include this HTTP header:
 
 ```http
 Authorization: Token YOUR_AUTH_TOKEN
@@ -142,7 +150,11 @@ Run the restaurant application test suite:
 py -3.10 -m pipenv run python manage.py test restaurant
 ```
 
-The current test suite contains 11 tests. The latest local test run completed successfully with all 11 tests passing.
+The test suite covers the home page, menu CRUD, booking validation, registration, token login, and access-control rules. Run it locally after installing dependencies and applying migrations.
+
+## Deployment Notes
+
+The repository is prepared for environment-based configuration, but no public API deployment is currently configured. Before deploying, set a strong `DJANGO_SECRET_KEY`, set `DJANGO_DEBUG=False`, configure `DJANGO_ALLOWED_HOSTS`, and provision a persistent database. Token authentication must be served over HTTPS.
 
 ## Project Purpose
 
