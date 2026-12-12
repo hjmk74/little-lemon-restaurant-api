@@ -155,6 +155,42 @@ class RestaurantApiTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(Booking.objects.count(), 2)
 
+    def test_reject_booking_when_party_exceeds_table_capacity(self):
+        reservation_date = timezone.localdate() + timedelta(days=5)
+        small_table = Table.objects.get(number=1)
+        response = self.client.post(
+            "/api/bookings/",
+            {
+                "first_name": "Large Group",
+                "reservation_date": reservation_date.isoformat(),
+                "reservation_slot": 12,
+                "party_size": 5,
+                "table": small_table.id,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("party_size", response.data)
+
+    def test_booking_response_includes_assigned_table(self):
+        response = self.client.post(
+            "/api/bookings/",
+            {
+                "first_name": "Taylor",
+                "reservation_date": (timezone.localdate() + timedelta(days=6)).isoformat(),
+                "reservation_slot": 13,
+                "party_size": 3,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertIsNotNone(response.data["table"])
+        self.assertIsNotNone(response.data["table_number"])
+        self.assertGreaterEqual(
+            Table.objects.get(pk=response.data["table"]).seats,
+            3,
+        )
+
     def test_reject_past_booking(self):
         payload = {
             "first_name": "Taylor",
