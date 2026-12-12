@@ -24,6 +24,8 @@ class BookingSerializer(serializers.ModelSerializer):
     table = serializers.PrimaryKeyRelatedField(
         queryset=Table.objects.filter(is_active=True),
         required=False,
+        allow_null=True,
+        default=None,
     )
     table_number = serializers.IntegerField(source="table.number", read_only=True)
 
