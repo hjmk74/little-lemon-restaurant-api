@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from .models import Booking, MenuItem
+from .models import Booking, MenuItem, Table
 
 
 class RestaurantApiTests(TestCase):
@@ -116,7 +116,7 @@ class RestaurantApiTests(TestCase):
 
     def test_reject_booking_when_all_tables_are_taken(self):
         reservation_date = timezone.localdate() + timedelta(days=4)
-        tables = list(__import__("restaurant.models", fromlist=["Table"]).Table.objects.filter(is_active=True))
+        tables = list(Table.objects.filter(is_active=True))
         for table in tables:
             Booking.objects.create(
                 first_name=f"Guest {table.number}",
