@@ -27,9 +27,40 @@ class MenuItemViewSet(viewsets.ModelViewSet):
 
 
 class TableViewSet(viewsets.ModelViewSet):
-    queryset = Table.objects.all()
     serializer_class = TableSerializer
     permission_classes = [PublicReadOnlyOrAdmin]
+
+    def get_queryset(self):
+        queryset = Table.objects.filter(is_active=True)
+        date_value = self.request.query_params.get("date")
+        slot_value = self.request.query_params.get("slot")
+        party_size_value = self.request.query_params.get("party_size")
+
+        if party_size_value:
+            try:
+                party_size = int(party_size_value)
+            except ValueError:
+                return Table.objects.none()
+            if party_size < 1 or party_size > 20:
+                return Table.objects.none()
+            queryset = queryset.filter(seats__gte=party_size)
+
+        if date_value and slot_value:
+            from django.utils.dateparse import parse_date
+
+            reservation_date = parse_date(date_value)
+            try:
+                reservation_slot = int(slot_value)
+            except ValueError:
+                return Table.objects.none()
+            if reservation_date is None or not 10 <= reservation_slot <= 20:
+                return Table.objects.none()
+            queryset = queryset.exclude(
+                bookings__reservation_date=reservation_date,
+                bookings__reservation_slot=reservation_slot,
+            )
+
+        return queryset.distinct()
 
 
 class BookingViewSet(viewsets.ModelViewSet):
