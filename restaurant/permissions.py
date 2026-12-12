@@ -14,6 +14,8 @@ class PublicBookingCreateOrAdmin(BasePermission):
     """Allow visitors to create bookings; keep booking records staff-only."""
 
     def has_permission(self, request, view):
+        if request.method == "OPTIONS":
+            return True
         if getattr(view, "action", None) == "create":
             return True
         return IsAdminUser().has_permission(request, view)
