@@ -1,0 +1,35 @@
+name: Package project
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create source archive
+        run: |
+          zip -r little-lemon-restaurant-api.zip . \
+            -x ".git/*" \
+               ".env" \
+               ".venv/*" \
+               "venv/*" \
+               "__pycache__/*" \
+               "*/__pycache__/*" \
+               "*.pyc"                "db.sqlite3"
+
+      - name: Upload project archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: little-lemon-restaurant-api-source
+          path: little-lemon-restaurant-api.zip
+          if-no-files-found: error
+          retention-days: 7
