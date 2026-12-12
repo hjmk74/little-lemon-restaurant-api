@@ -25,7 +25,8 @@ The project uses MySQL when database environment variables are configured. SQLit
 
 - Restaurant home page with menu highlights
 - Menu API with list, detail, create, update, and delete operations
-- Booking API with date validation, slot availability checks, and database-enforced duplicate prevention
+- Table management API with unique table numbers, seating capacity, and active status
+- Booking API with automatic table assignment, party-size validation, table-specific availability, and database-enforced double-booking prevention
 - Public account registration and token login
 - Role-aware API access: public menu reads, staff-only menu changes, public booking creation, and staff-only booking management
 - Django administration interface
@@ -88,6 +89,10 @@ http://127.0.0.1:8000/
 | PUT | `/api/menu/{id}/` | Replace a menu item |
 | PATCH | `/api/menu/{id}/` | Partially update a menu item |
 | DELETE | `/api/menu/{id}/` | Delete a menu item |
+| GET | `/api/tables/` | List active tables and seating capacity |
+| GET | `/api/tables/?date=2026-12-20&slot=14&party_size=3` | Find tables available for a date, time, and group size |
+| GET | `/api/tables/{id}/` | Retrieve a table |
+| POST | `/api/tables/` | Create a table (staff only) |
 | GET | `/api/bookings/` | List bookings |
 | POST | `/api/bookings/` | Create a booking |
 | GET | `/api/bookings/{id}/` | Retrieve a booking |
@@ -107,17 +112,19 @@ Content-Type: application/json
 {
   "first_name": "Alex Morgan",
   "reservation_date": "2026-11-15",
-  "reservation_slot": 14
+  "reservation_slot": 14,
+  "party_size": 3
 }
 ```
 
-Use a current or future date and a reservation slot between 10 and 20.
+Use a current or future date and a reservation slot between 10 and 20. party_size defaults to 2 and must be between 1 and 20. The API automatically assigns the smallest suitable available active table. To request a specific table, include its table ID; the API checks both availability and seating capacity. The response includes the assigned table ID and table number.
 
 ## Access Rules
 
 | Resource | Public access | Staff access |
 |---|---|---|
 | Menu | List and retrieve | Create, update, and delete |
+| Tables | List and retrieve active tables | Create, update, and delete |
 | Bookings | Create a booking | List, retrieve, update, and delete |
 
 Staff access uses Django's `is_staff` flag. Create a staff account with `createsuperuser` or grant staff access through the Django admin.
@@ -150,7 +157,7 @@ Run the restaurant application test suite:
 py -3.10 -m pipenv run python manage.py test restaurant
 ```
 
-The test suite covers the home page, menu CRUD, booking validation, registration, token login, and access-control rules. Run it locally after installing dependencies and applying migrations.
+The test suite covers the home page, menu CRUD, table listing, automatic table assignment, table availability, seating-capacity validation, booking validation, registration, token login, and access-control rules. Run it locally after installing dependencies and applying migrations.
 
 ## Deployment Notes
 
