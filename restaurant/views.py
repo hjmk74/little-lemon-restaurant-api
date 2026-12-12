@@ -5,12 +5,13 @@ from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Booking, MenuItem
+from .models import Booking, MenuItem, Table
 from .permissions import PublicBookingCreateOrAdmin, PublicReadOnlyOrAdmin
 from .serializers import (
     BookingSerializer,
     MenuItemSerializer,
     RegistrationSerializer,
+    TableSerializer,
 )
 
 
@@ -22,6 +23,12 @@ def home(request):
 class MenuItemViewSet(viewsets.ModelViewSet):
     queryset = MenuItem.objects.all()
     serializer_class = MenuItemSerializer
+    permission_classes = [PublicReadOnlyOrAdmin]
+
+
+class TableViewSet(viewsets.ModelViewSet):
+    queryset = Table.objects.all()
+    serializer_class = TableSerializer
     permission_classes = [PublicReadOnlyOrAdmin]
 
 
