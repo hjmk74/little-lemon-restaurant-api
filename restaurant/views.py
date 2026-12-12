@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Booking, MenuItem
+from .permissions import PublicBookingCreateOrAdmin, PublicReadOnlyOrAdmin
 from .serializers import (
     BookingSerializer,
     MenuItemSerializer,
@@ -21,11 +22,13 @@ def home(request):
 class MenuItemViewSet(viewsets.ModelViewSet):
     queryset = MenuItem.objects.all()
     serializer_class = MenuItemSerializer
+    permission_classes = [PublicReadOnlyOrAdmin]
 
 
 class BookingViewSet(viewsets.ModelViewSet):
     queryset = Booking.objects.all()
     serializer_class = BookingSerializer
+    permission_classes = [PublicBookingCreateOrAdmin]
 
 
 class RegisterView(generics.CreateAPIView):
