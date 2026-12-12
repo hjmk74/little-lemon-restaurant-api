@@ -1,4 +1,4 @@
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MinValueValidator
 from django.db import models
 
 
@@ -26,6 +26,12 @@ class Booking(models.Model):
 
     class Meta:
         ordering = ["reservation_date", "reservation_slot"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reservation_date", "reservation_slot"],
+                name="unique_booking_date_slot",
+            )
+        ]
 
     def __str__(self):
         return f"{self.first_name} - {self.reservation_date} ({self.reservation_slot})"
