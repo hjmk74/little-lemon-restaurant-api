@@ -21,6 +21,11 @@ class RestaurantApiTests(TestCase):
         self.user = get_user_model().objects.create_user(
             username="sam", password="StrongPass123!"
         )
+        self.admin = get_user_model().objects.create_user(
+            username="admin",
+            password="AdminPass123!",
+            is_staff=True,
+        )
 
     def test_home_page_returns_html(self):
         response = self.client.get("/")
@@ -38,6 +43,7 @@ class RestaurantApiTests(TestCase):
         self.assertEqual(response.data["price"], "12.50")
 
     def test_create_menu_item(self):
+        self.client.force_authenticate(user=self.admin)
         response = self.client.post(
             "/api/menu/",
             {
@@ -52,6 +58,7 @@ class RestaurantApiTests(TestCase):
         self.assertTrue(MenuItem.objects.filter(title="Pasta").exists())
 
     def test_update_menu_item(self):
+        self.client.force_authenticate(user=self.admin)
         response = self.client.patch(
             f"/api/menu/{self.menu_item.id}/",
             {"price": "13.00"},
@@ -62,6 +69,7 @@ class RestaurantApiTests(TestCase):
         self.assertEqual(str(self.menu_item.price), "13.00")
 
     def test_delete_menu_item(self):
+        self.client.force_authenticate(user=self.admin)
         response = self.client.delete(
             f"/api/menu/{self.menu_item.id}/"
         )
@@ -99,6 +107,7 @@ class RestaurantApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_booking_list(self):
+        self.client.force_authenticate(user=self.admin)
         Booking.objects.create(
             first_name="Taylor",
             reservation_date=timezone.localdate() + timedelta(days=1),
@@ -107,6 +116,18 @@ class RestaurantApiTests(TestCase):
         response = self.client.get("/api/bookings/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data[0]["first_name"], "Taylor")
+
+    def test_anonymous_user_cannot_modify_menu(self):
+        response = self.client.post(
+            "/api/menu/",
+            {"title": "Pasta", "price": "15.00", "inventory": 5},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_anonymous_user_cannot_list_bookings(self):
+        response = self.client.get("/api/bookings/")
+        self.assertEqual(response.status_code, 403)
 
     def test_registration(self):
         response = self.client.post(
