@@ -12,11 +12,32 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, mysql]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: littlelemon
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     env:
       DJANGO_SECRET_KEY: ci-only-not-for-production
       DJANGO_DEBUG: "True"
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
-      DB_HOST: ""
+      DB_HOST: ${{ matrix.database == 'mysql' && '127.0.0.1' || '' }}
+      DB_NAME: littlelemon
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_PORT: "3306"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,6 +55,9 @@ jobs:
 
       - name: Check Django configuration
         run: python manage.py check
+
+      - name: Check migration state
+        run: python manage.py makemigrations --check --dry-run
 
       - name: Apply migrations
         run: python manage.py migrate --noinput
