@@ -162,11 +162,11 @@ class RestaurantApiTests(TestCase):
             {"title": "Pasta", "price": "15.00", "inventory": 5},
             format="json",
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
 
     def test_anonymous_user_cannot_list_bookings(self):
         response = self.client.get("/api/bookings/")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)
 
     def test_registration(self):
         response = self.client.post(
