@@ -31,7 +31,15 @@ class BookingSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Booking
-        fields = ["id", "first_name", "reservation_date", "reservation_slot", "table", "table_number"]
+        fields = [
+            "id",
+            "first_name",
+            "reservation_date",
+            "reservation_slot",
+            "party_size",
+            "table",
+            "table_number",
+        ]
         read_only_fields = ["id", "table_number"]
 
     def validate_reservation_date(self, value):
@@ -44,35 +52,59 @@ class BookingSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Choose a reservation slot between 10 and 20.")
         return value
 
+    def validate_party_size(self, value):
+        if not 1 <= value <= 20:
+            raise serializers.ValidationError("Party size must be between 1 and 20 guests.")
+        return value
+
     def validate(self, attrs):
-        reservation_date = attrs.get("reservation_date", getattr(self.instance, "reservation_date", None))
-        reservation_slot = attrs.get("reservation_slot", getattr(self.instance, "reservation_slot", None))
+        reservation_date = attrs.get(
+            "reservation_date",
+            getattr(self.instance, "reservation_date", None),
+        )
+        reservation_slot = attrs.get(
+            "reservation_slot",
+            getattr(self.instance, "reservation_slot", None),
+        )
+        party_size = attrs.get(
+            "party_size",
+            getattr(self.instance, "party_size", 2),
+        )
         selected_table = attrs.get("table", getattr(self.instance, "table", None))
 
-        if reservation_date is not None and reservation_slot is not None:
-            if selected_table is None:
-                available_tables = Table.objects.filter(is_active=True).exclude(
-                    bookings__reservation_date=reservation_date,
-                    bookings__reservation_slot=reservation_slot,
-                ).order_by("seats", "number")
-                selected_table = available_tables.first()
-                if selected_table is None:
-                    raise serializers.ValidationError({
-                        "reservation_slot": "No tables are available for this time. Please choose another slot."
-                    })
-                attrs["table"] = selected_table
+        if reservation_date is None or reservation_slot is None:
+            return attrs
 
-            conflicts = Booking.objects.filter(
-                reservation_date=reservation_date,
-                reservation_slot=reservation_slot,
-                table=selected_table,
-            )
-            if self.instance is not None:
-                conflicts = conflicts.exclude(pk=self.instance.pk)
-            if conflicts.exists():
+        if selected_table is None:
+            available_tables = Table.objects.filter(
+                is_active=True,
+                seats__gte=party_size,
+            ).exclude(
+                bookings__reservation_date=reservation_date,
+                bookings__reservation_slot=reservation_slot,
+            ).order_by("seats", "number")
+            selected_table = available_tables.first()
+            if selected_table is None:
                 raise serializers.ValidationError({
-                    "table": "This table is already booked for the selected time."
+                    "reservation_slot": "No suitable tables are available for this time and party size."
                 })
+            attrs["table"] = selected_table
+        elif selected_table.seats < party_size:
+            raise serializers.ValidationError({
+                "party_size": f"Table {selected_table.number} seats up to {selected_table.seats} guests."
+            })
+
+        conflicts = Booking.objects.filter(
+            reservation_date=reservation_date,
+            reservation_slot=reservation_slot,
+            table=selected_table,
+        )
+        if self.instance is not None:
+            conflicts = conflicts.exclude(pk=self.instance.pk)
+        if conflicts.exists():
+            raise serializers.ValidationError({
+                "table": "This table is already booked for the selected time."
+            })
 
         return attrs
 
