@@ -13,7 +13,6 @@ class MenuItemAdmin(admin.ModelAdmin):
 class TableAdmin(admin.ModelAdmin):
     list_display = ("number", "seats", "is_active")
     list_filter = ("is_active", "seats")
-    search_fields = ("number",)
 
 
 @admin.register(Booking)
