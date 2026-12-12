@@ -111,7 +111,7 @@ Content-Type: application/json
 ```json
 {
   "first_name": "Alex Morgan",
-  "reservation_date": "2026-11-15",
+  "reservation_date": "2026-12-20",
   "reservation_slot": 14,
   "party_size": 3
 }
