@@ -31,6 +31,7 @@ class Booking(models.Model):
     first_name = models.CharField(max_length=100)
     reservation_date = models.DateField()
     reservation_slot = models.PositiveSmallIntegerField(default=10)
+    party_size = models.PositiveSmallIntegerField(default=2)
     table = models.ForeignKey(Table, on_delete=models.PROTECT, related_name="bookings", default=1)
 
     class Meta:
