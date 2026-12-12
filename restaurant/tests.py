@@ -93,6 +93,45 @@ class RestaurantApiTests(TestCase):
         self.assertEqual(Booking.objects.count(), 1)
         self.assertEqual(Booking.objects.first().first_name, "Taylor")
 
+    def test_reject_duplicate_booking_slot(self):
+        reservation_date = timezone.localdate() + timedelta(days=3)
+        Booking.objects.create(
+            first_name="Taylor",
+            reservation_date=reservation_date,
+            reservation_slot=14,
+        )
+        response = self.client.post(
+            "/api/bookings/",
+            {
+                "first_name": "Jordan",
+                "reservation_date": reservation_date.isoformat(),
+                "reservation_slot": 14,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("reservation_slot", response.data)
+        self.assertEqual(Booking.objects.count(), 1)
+
+    def test_allow_different_booking_slots_on_same_date(self):
+        reservation_date = timezone.localdate() + timedelta(days=3)
+        Booking.objects.create(
+            first_name="Taylor",
+            reservation_date=reservation_date,
+            reservation_slot=14,
+        )
+        response = self.client.post(
+            "/api/bookings/",
+            {
+                "first_name": "Jordan",
+                "reservation_date": reservation_date.isoformat(),
+                "reservation_slot": 15,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Booking.objects.count(), 2)
+
     def test_reject_past_booking(self):
         payload = {
             "first_name": "Taylor",
