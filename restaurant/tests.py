@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -31,6 +31,10 @@ class RestaurantApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Little Lemon")
 
+    @override_settings(STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    })
     def test_swagger_ui_is_public(self):
         response = self.client.get("/api/docs/")
         self.assertEqual(response.status_code, 200)
