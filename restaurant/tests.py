@@ -1,4 +1,3 @@
-
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -31,6 +30,18 @@ class RestaurantApiTests(TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Little Lemon")
+
+    def test_swagger_ui_is_public(self):
+        response = self.client.get("/api/docs/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "swagger-ui")
+
+    def test_openapi_schema_is_public_and_documents_api(self):
+        response = self.client.get("/api/schema/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("/api/menu/", response.data["paths"])
+        self.assertIn("/api/tables/", response.data["paths"])
+        self.assertIn("/api/bookings/", response.data["paths"])
 
     def test_menu_list(self):
         response = self.client.get("/api/menu/")
