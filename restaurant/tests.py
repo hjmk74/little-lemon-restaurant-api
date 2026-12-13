@@ -8,6 +8,10 @@ from rest_framework.test import APIClient
 from .models import Booking, MenuItem, Table
 
 
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
 class RestaurantApiTests(TestCase):
     def setUp(self):
         self.client = APIClient()
@@ -31,10 +35,6 @@ class RestaurantApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Little Lemon")
 
-    @override_settings(STORAGES={
-        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-    })
     def test_swagger_ui_is_public(self):
         response = self.client.get("/api/docs/")
         self.assertEqual(response.status_code, 200)
