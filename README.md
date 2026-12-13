@@ -79,6 +79,26 @@ Open the application at:
 
 http://127.0.0.1:8000/
 
+## Interactive API Documentation
+
+The public Swagger UI is available at:
+
+- `/api/docs/` — interactive API explorer with request and response schemas.
+- `/api/schema/` — raw OpenAPI 3 schema (JSON/YAML depending on the Accept header).
+
+Open `https://YOUR-DEPLOYED-DOMAIN/api/docs/` after deployment. Swagger UI lets visitors inspect endpoints and try requests against the deployed API without downloading the source code.
+
+### Trying protected endpoints
+
+Public endpoints can be tried without signing in. To try staff-only operations:
+
+1. Register an account with `POST /api/registration/`.
+2. Grant that account staff access using Django Admin (only an existing administrator can do this).
+3. Sign in with `POST /api/token/` using the staff account's username and password.
+4. In Swagger UI, select **Authorize** and enter the token using this exact format: `Token YOUR_AUTH_TOKEN`.
+
+The schema and Swagger UI are public, but they do not grant access to protected data or actions. Booking records and management operations remain staff-only. Public booking creation is still validated by the API. Never place real passwords, tokens, secret keys, or private booking data in screenshots or public examples.
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
