@@ -11,7 +11,7 @@ ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "127
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
-    "rest_framework", "rest_framework.authtoken", "restaurant",
+    "rest_framework", "rest_framework.authtoken", "drf_spectacular", "restaurant",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware", "django.contrib.sessions.middleware.SessionMiddleware",
@@ -24,8 +24,10 @@ TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
     "DIRS": [], "APP_DIRS": True,
     "OPTIONS": {"context_processors": [
-        "django.template.context_processors.debug", "django.template.context_processors.request",
-        "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages",
+        "django.template.context_processors.debug",
+        "django.template.context_processors.request",
+        "django.contrib.auth.context_processors.auth",
+        "django.contrib.messages.context_processors.messages",
     ]},
 }]
 WSGI_APPLICATION = "littlelemon.wsgi.application"
@@ -59,4 +61,23 @@ REST_FRAMEWORK = {
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Little Lemon Restaurant API",
+    "DESCRIPTION": (
+        "Public menu and table availability endpoints, booking creation, "
+        "user registration, token authentication, and staff-only booking "
+        "and restaurant management operations. Protected operations require "
+        "a staff user's token."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "TAGS": [
+        {"name": "Menu", "description": "Browse menu items. Changes are staff-only."},
+        {"name": "Tables", "description": "Browse active tables and check availability."},
+        {"name": "Bookings", "description": "Create a booking publicly; booking records are staff-only."},
+        {"name": "Authentication", "description": "Register an account and obtain an API token."},
+    ],
 }
