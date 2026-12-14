@@ -1,188 +1,146 @@
-# Little Lemon - Django Restaurant API
+# Little Lemon — Restaurant API
 
-## Project Overview
+A deployed Django REST Framework API for a Mediterranean restaurant. The project demonstrates menu management, table availability, booking creation, token authentication, role-based permissions, database integration, and automated tests.
 
-Little Lemon is a Django application for a Mediterranean restaurant. It serves a restaurant home page and provides REST API endpoints for menu items, table bookings, user registration, and token authentication.
+## Live Demo
 
-The project uses MySQL when database environment variables are configured. SQLite is used as a local fallback when `DB_HOST` is not set.
+- **API base URL:** https://little-lemon-restaurant-api.vercel.app/
+- **Interactive Swagger documentation:** https://little-lemon-restaurant-api.vercel.app/api/docs/
+- **OpenAPI schema:** https://little-lemon-restaurant-api.vercel.app/api/schema/
+- **Django Admin:** https://little-lemon-restaurant-api.vercel.app/admin/ (administrator access only)
 
-## Requirements
+Visitors can open Swagger without an account to inspect the API and try public endpoints. The deployed API uses a persistent TiDB Cloud MySQL database.
 
-- Python 3.10
-- MySQL 8.x (for the MySQL configuration)
-- Pipenv
+## Features
+
+- Menu API: public list/detail; staff-only create, update, and delete.
+- Tables API: public table listing and availability filtering.
+- Booking API: public booking creation with automatic table assignment and validation; booking records and management are staff-only.
+- Registration and token authentication.
+- Django Admin for restaurant management.
+- Database-enforced prevention of booking the same table at the same date and time.
+- Automated Django API tests.
+- Interactive OpenAPI documentation with Swagger UI.
 
 ## Technology Stack
 
 - Python 3.10
-- Django
+- Django 4.2
 - Django REST Framework
-- MySQL
+- MySQL / TiDB Cloud
 - Django REST Framework Token Authentication
+- drf-spectacular (OpenAPI / Swagger)
+- PyMySQL
+- Vercel
+
+## Try the API
+
+1. Open the [Swagger UI](https://little-lemon-restaurant-api.vercel.app/api/docs/).
+2. Expand **Menu** and run `GET /api/menu/` to view menu items.
+3. Expand **Tables** and run `GET /api/tables/` to view active tables.
+4. Try table availability with query parameters `date`, `slot`, and `party_size`.
+5. Try `POST /api/bookings/` to create a sample reservation. Use a future date and a slot from 10 to 20.
+
+Example booking body:
+
+```json
+{
+  "first_name": "Demo Guest",
+  "reservation_date": "YYYY-MM-DD",
+  "reservation_slot": 14,
+  "party_size": 2
+}
+```
+
+Replace `YYYY-MM-DD` with a future date. The API selects a suitable available active table automatically. Repeating a booking for the same table, date, and slot is rejected.
+
+### Authentication and permissions
+
+- Public visitors can read menu items and active tables.
+- Public visitors can create bookings.
+- Booking lists/details and restaurant management operations are staff-only.
+- Anyone can register an ordinary account through `POST /api/registration/` and obtain a token through `POST /api/token/`.
+- An ordinary registered account does **not** receive staff or administrator privileges.
+- Swagger's **Authorize** control accepts a token in the format `Token YOUR_AUTH_TOKEN`; it does not grant permissions by itself.
+
+There is no public administrator or staff demo credential. Do not publish the private administrator account, password, API token, database credentials, or Django secret key. A dedicated restricted demo account can be added separately if authenticated visitor testing is needed.
+
+## API Endpoints
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/api/menu/` | List menu items | Public |
+| GET | `/api/menu/{id}/` | Retrieve a menu item | Public |
+| POST | `/api/menu/` | Create a menu item | Staff |
+| PUT/PATCH/DELETE | `/api/menu/{id}/` | Update or delete a menu item | Staff |
+| GET | `/api/tables/` | List active tables | Public |
+| GET | `/api/tables/?date=YYYY-MM-DD&slot=14&party_size=2` | Find available tables | Public |
+| POST | `/api/tables/` | Create a table | Staff |
+| GET | `/api/bookings/` | List bookings | Staff |
+| POST | `/api/bookings/` | Create a booking | Public |
+| GET | `/api/bookings/{id}/` | Retrieve a booking | Staff |
+| PUT/PATCH/DELETE | `/api/bookings/{id}/` | Manage a booking | Staff |
+| POST | `/api/registration/` | Register an ordinary user | Public |
+| POST | `/api/token/` | Obtain an authentication token | Public |
+
+## Booking Rules
+
+- Choose today or a future date.
+- Reservation slots are integers from 10 through 20.
+- Party size must be between 1 and 20.
+- The API assigns the smallest suitable available active table when no table is specified.
+- A selected table must have enough seats.
+- A table cannot be double-booked for the same date and reservation slot.
+
+## Run Locally
+
+### Requirements
+
+- Python 3.10
 - Pipenv
+- MySQL (optional; SQLite is used when `DB_HOST` is empty)
 
-## Features
-
-- Restaurant home page with menu highlights
-- Menu API with list, detail, create, update, and delete operations
-- Table management API with unique table numbers, seating capacity, and active status
-- Booking API with automatic table assignment, party-size validation, table-specific availability, and database-enforced double-booking prevention
-- Public account registration and token login
-- Role-aware API access: public menu reads, staff-only menu changes, public booking creation, and staff-only booking management
-- Django administration interface
-- Automated API tests
-
-## Setup on Windows
-
-### 1. Open the project
-
-Extract or clone the repository, then open the project folder containing `manage.py` in VS Code.
-
-### 2. Install Pipenv and project dependencies
+### Setup
 
 ```powershell
 py -3.10 -m pip install pipenv
 py -3.10 -m pipenv install
+Copy-Item .env.example .env
 ```
 
-### 3. Configure the database
+Configure the values in `.env`. For local SQLite development, leave `DB_HOST` empty. For MySQL, configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_PORT`.
 
-For MySQL, create the database:
-
-```sql
-CREATE DATABASE littlelemon CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Copy `.env.example` to `.env` and enter your local Django and database settings. Set `DB_HOST=127.0.0.1` to use MySQL. Leave `DB_HOST` empty to use SQLite for local development.
-
-Never commit your real `.env` file or share database passwords and secret keys.
-
-### 4. Run database migrations
+Apply migrations and start the server:
 
 ```powershell
 py -3.10 -m pipenv run python manage.py migrate
+py -3.10 -m pipenv run python manage.py runserver
 ```
 
-### 5. Create an administrator (optional)
+Open http://127.0.0.1:8000/.
+
+Optional: create a local administrator:
 
 ```powershell
 py -3.10 -m pipenv run python manage.py createsuperuser
 ```
 
-### 6. Start the development server
+## Automated Tests
 
-```powershell
-py -3.10 -m pipenv run python manage.py runserver
-```
-
-Open the application at:
-
-http://127.0.0.1:8000/
-
-## Interactive API Documentation
-
-The public Swagger UI is available at:
-
-- `/api/docs/` — interactive API explorer with request and response schemas.
-- `/api/schema/` — raw OpenAPI 3 schema (JSON/YAML depending on the Accept header).
-
-Open `https://YOUR-DEPLOYED-DOMAIN/api/docs/` after deployment. Swagger UI lets visitors inspect endpoints and try requests against the deployed API without downloading the source code.
-
-### Trying protected endpoints
-
-Public endpoints can be tried without signing in. To try staff-only operations:
-
-1. Register an account with `POST /api/registration/`.
-2. Grant that account staff access using Django Admin (only an existing administrator can do this).
-3. Sign in with `POST /api/token/` using the staff account's username and password.
-4. In Swagger UI, select **Authorize** and enter the token using this exact format: `Token YOUR_AUTH_TOKEN`.
-
-The schema and Swagger UI are public, but they do not grant access to protected data or actions. Booking records and management operations remain staff-only. Public booking creation is still validated by the API. Never place real passwords, tokens, secret keys, or private booking data in screenshots or public examples.
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/menu/` | List menu items |
-| POST | `/api/menu/` | Create a menu item |
-| GET | `/api/menu/{id}/` | Retrieve a menu item |
-| PUT | `/api/menu/{id}/` | Replace a menu item |
-| PATCH | `/api/menu/{id}/` | Partially update a menu item |
-| DELETE | `/api/menu/{id}/` | Delete a menu item |
-| GET | `/api/tables/` | List active tables and seating capacity |
-| GET | `/api/tables/?date=2026-12-20&slot=14&party_size=3` | Find tables available for a date, time, and group size |
-| GET | `/api/tables/{id}/` | Retrieve a table |
-| POST | `/api/tables/` | Create a table (staff only) |
-| GET | `/api/bookings/` | List bookings |
-| POST | `/api/bookings/` | Create a booking |
-| GET | `/api/bookings/{id}/` | Retrieve a booking |
-| PUT/PATCH | `/api/bookings/{id}/` | Update a booking |
-| DELETE | `/api/bookings/{id}/` | Delete a booking |
-| POST | `/api/registration/` | Register a user |
-| POST | `/api/token/` | Obtain an authentication token |
-
-## Example Booking Request
-
-```http
-POST /api/bookings/
-Content-Type: application/json
-```
-
-```json
-{
-  "first_name": "Alex Morgan",
-  "reservation_date": "2026-12-20",
-  "reservation_slot": 14,
-  "party_size": 3
-}
-```
-
-Use a current or future date and a reservation slot between 10 and 20. party_size defaults to 2 and must be between 1 and 20. The API automatically assigns the smallest suitable available active table. To request a specific table, include its table ID; the API checks both availability and seating capacity. The response includes the assigned table ID and table number.
-
-## Access Rules
-
-| Resource | Public access | Staff access |
-|---|---|---|
-| Menu | List and retrieve | Create, update, and delete |
-| Tables | List and retrieve active tables | Create, update, and delete |
-| Bookings | Create a booking | List, retrieve, update, and delete |
-
-Staff access uses Django's `is_staff` flag. Create a staff account with `createsuperuser` or grant staff access through the Django admin.
-
-## Authentication
-
-Register an account using `POST /api/registration/` with a username, email, and password.
-
-Send the username and password to `POST /api/token/` to obtain an authentication token.
-
-For staff-only API operations, include this HTTP header:
-
-```http
-Authorization: Token YOUR_AUTH_TOKEN
-```
-
-## Django Admin
-
-Menu items and bookings can also be managed through the Django administration interface at:
-
-http://127.0.0.1:8000/admin/
-
-Create an administrator account using the `createsuperuser` command described above.
-
-## Running Tests
-
-Run the restaurant application test suite:
+Run the restaurant test suite:
 
 ```powershell
 py -3.10 -m pipenv run python manage.py test restaurant
 ```
 
-The test suite covers the home page, menu CRUD, table listing, automatic table assignment, table availability, seating-capacity validation, booking validation, registration, token login, and access-control rules. Run it locally after installing dependencies and applying migrations.
+The tests cover the home page, public Swagger/schema access, menu reads and staff CRUD, table listing and availability, booking creation and validation, automatic table assignment, duplicate prevention, registration, token login, and access-control behavior.
 
-## Deployment Notes
+GitHub Actions runs the test suite automatically on pushes and pull requests to `main`. See the **Actions** tab in this repository for the latest run.
 
-The repository is prepared for environment-based configuration, but no public API deployment is currently configured. Before deploying, set a strong `DJANGO_SECRET_KEY`, set `DJANGO_DEBUG=False`, configure `DJANGO_ALLOWED_HOSTS`, and provision a persistent database. Token authentication must be served over HTTPS.
+## Deployment and Configuration
+
+The production application is deployed on Vercel and connects to TiDB Cloud MySQL through environment variables. Keep all secrets in the hosting provider's environment-variable settings; never commit `.env`, database passwords, private tokens, or `DJANGO_SECRET_KEY`.
 
 ## Project Purpose
 
-This project was developed as part of the Meta Back-End Developer Professional Certificate capstone work. It demonstrates Django application development, REST API implementation, database integration, user registration, token authentication, and automated testing.
+Built as a backend portfolio project to demonstrate practical Django and REST API development, relational database design, authentication, authorization, validation, API documentation, deployment, and automated testing.
