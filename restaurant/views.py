@@ -1,9 +1,9 @@
-
 from django.shortcuts import render
 from rest_framework import generics, permissions, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.utils import extend_schema, extend_schema_view
 
 from .models import Booking, MenuItem, Table
 from .permissions import PublicBookingCreateOrAdmin, PublicReadOnlyOrAdmin
@@ -20,12 +20,55 @@ def home(request):
     return render(request, "restaurant/index.html", {"menu_items": menu_items})
 
 
+@extend_schema_view(
+    list=extend_schema(
+        tags=["Menu"],
+        summary="List menu items",
+        description="Public endpoint. No authentication is required.",
+        auth=[],
+    ),
+    retrieve=extend_schema(
+        tags=["Menu"],
+        summary="Get a menu item",
+        description="Public endpoint. No authentication is required.",
+        auth=[],
+    ),
+    create=extend_schema(
+        tags=["Menu"],
+        summary="Create a menu item",
+        description="Staff-only. Requires a staff user's token.",
+    ),
+    update=extend_schema(tags=["Menu"], summary="Update a menu item", description="Staff-only."),
+    partial_update=extend_schema(tags=["Menu"], summary="Partially update a menu item", description="Staff-only."),
+    destroy=extend_schema(tags=["Menu"], summary="Delete a menu item", description="Staff-only."),
+)
 class MenuItemViewSet(viewsets.ModelViewSet):
     queryset = MenuItem.objects.all()
     serializer_class = MenuItemSerializer
     permission_classes = [PublicReadOnlyOrAdmin]
 
 
+@extend_schema_view(
+    list=extend_schema(
+        tags=["Tables"],
+        summary="List active tables",
+        description=(
+            "Public endpoint. Optional filters: party_size, date (YYYY-MM-DD), "
+            "and slot (10-20) to find available tables."
+        ),
+        auth=[],
+    ),
+    retrieve=extend_schema(
+        tags=["Tables"],
+        summary="Get a table",
+        description="Public endpoint. No authentication is required.",
+        auth=[],
+    ),
+    create=extend_schema(tags=["Tables"], summary="Create a table", description="Staff-only."),
+    update=extend_schema(tags=["Tables"], summary="Update a table", description="Staff-only."),
+    partial_update=extend_schema(tags=["Tables"], summary="Partially update a table", description="Staff-only."),
+    destroy=extend_schema(tags=["Tables"], summary="Delete a table", description="Staff-only."),
+)
 class TableViewSet(viewsets.ModelViewSet):
     serializer_class = TableSerializer
     permission_classes = [PublicReadOnlyOrAdmin]
@@ -63,12 +106,41 @@ class TableViewSet(viewsets.ModelViewSet):
         return queryset.distinct()
 
 
+@extend_schema_view(
+    list=extend_schema(
+        tags=["Bookings"],
+        summary="List all bookings",
+        description="Staff-only. Requires a staff user's token.",
+    ),
+    retrieve=extend_schema(tags=["Bookings"], summary="Get a booking", description="Staff-only."),
+    create=extend_schema(
+        tags=["Bookings"],
+        summary="Create a booking",
+        description=(
+            "Public endpoint. Authentication is not required. Provide the guest, "
+            "date, time slot (10-20), and party size. A suitable available table "
+            "is assigned automatically when table is omitted."
+        ),
+        auth=[],
+    ),
+    update=extend_schema(tags=["Bookings"], summary="Update a booking", description="Staff-only."),
+    partial_update=extend_schema(tags=["Bookings"], summary="Partially update a booking", description="Staff-only."),
+    destroy=extend_schema(tags=["Bookings"], summary="Delete a booking", description="Staff-only."),
+)
 class BookingViewSet(viewsets.ModelViewSet):
     queryset = Booking.objects.all()
     serializer_class = BookingSerializer
     permission_classes = [PublicBookingCreateOrAdmin]
 
 
+@extend_schema_view(
+    post=extend_schema(
+        tags=["Authentication"],
+        summary="Register a user",
+        description="Create a normal customer account. This does not grant staff or admin permissions.",
+        auth=[],
+    )
+)
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegistrationSerializer
     permission_classes = [permissions.AllowAny]
@@ -77,6 +149,13 @@ class RegisterView(generics.CreateAPIView):
 class ObtainTokenView(APIView):
     permission_classes = [permissions.AllowAny]
 
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Obtain an API token",
+        description="Submit username and password to receive a token for authenticated requests.",
+        auth=[],
+        responses={200: {"type": "object", "properties": {"token": {"type": "string"}}}},
+    )
     def post(self, request):
         from django.contrib.auth import authenticate
 
