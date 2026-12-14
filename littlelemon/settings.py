@@ -39,7 +39,8 @@ WSGI_APPLICATION = "littlelemon.wsgi.application"
 if os.getenv("DB_HOST"):
     mysql_options = {"charset": "utf8mb4"}
     if os.getenv("DB_SSL", "false").lower() == "true":
-        mysql_options["ssl"] = {}
+        ca_cert = os.getenv("DB_SSL_CA", str(BASE_DIR / "certs" / "isrgrootx1.pem"))
+        mysql_options["ssl"] = {"ca": ca_cert}
     DATABASES = {"default": {
         "ENGINE": "django.db.backends.mysql",
         "NAME": os.getenv("DB_NAME", "littlelemon"),
